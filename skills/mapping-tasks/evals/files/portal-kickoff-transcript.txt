@@ -1,0 +1,49 @@
+Customer portal kickoff - call recording transcript (auto-generated, lightly cleaned)
+
+Priya: ok so we're recording. goal for today is just figure out what it takes to get the customer portal in front of the first pilot customers by end of Feb. Marcus you want to start with where the API is?
+
+Marcus: yeah. so the invoices endpoint is done, the tickets one is like 80%. the thing that's blocking me is auth. I still don't know if we're doing SSO for the pilot or just email plus password. those are really different amounts of work. SSO is probably three weeks, email login is three days.
+
+Priya: I thought we said SSO.
+
+Marcus: we said we'd ask the pilot customers. nobody asked.
+
+Priya: ok that's on me, I'll email the three pilot accounts this week and ask if they need SSO on day one. Jo can you send me the contact list?
+
+Jo: yep. well, sort of. I have contacts for Hartwell and Meridian. the third one we never actually confirmed, it was either Castellan or Brightline. sales was supposed to tell us.
+
+Priya: ugh. ok so somebody needs to get sales to pick the third pilot account. Jo can you chase Devon on that?
+
+Jo: sure.
+
+Marcus: once I know the auth answer I can finish the login flow and then the tickets endpoint depends on that too because of the permission model. then I need like a week for the staging deploy and load test.
+
+Tomas: from the design side, the dashboard and invoice screens are done and handed off. ticket screens I can't finish until I know whether customers can reopen closed tickets. that changes the whole detail page.
+
+Priya: who decides that?
+
+Tomas: support, I think? Renee's team. it's a policy question not a design question.
+
+Priya: ok I'll put it to Renee. actually no, Tomas you ask her, you know what the options are better than I do.
+
+Tomas: fine. once she answers I need about four days for the ticket screens, and then Marcus's front end person builds them.
+
+Marcus: that's Aiko. she's also doing the invoice screens now, those aren't blocked on anything.
+
+Priya: good. what about legal? last time someone mentioned the terms of service.
+
+Jo: right, the portal shows invoice PDFs so legal wanted to review the data processing addendum before any customer logs in. I don't think anyone sent it to them.
+
+Priya: who owns that?
+
+Jo: nobody yet.
+
+Priya: ok we need an owner for that. leave it open for now but it has to happen before the pilot goes live. also we should write some kind of onboarding guide for the pilot customers, a one pager. that needs screenshots so it has to wait till the screens are built.
+
+Tomas: I can do the one pager if someone gives me the final screens.
+
+Priya: great. and then the last thing is the actual go live. I'd want a go/no-go meeting once staging is tested, legal's signed off, and the guide is ready. I'll run that. then Marcus flips it on for the pilot accounts.
+
+Marcus: works. one more thing, we should look at the support ticket volume for those three accounts before the load test so I know what numbers to test against. I can pull that once we know who the third account is.
+
+Priya: ok. I think that's everything. I'll send notes.

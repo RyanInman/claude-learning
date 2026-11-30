@@ -1,0 +1,23 @@
+{
+  "skill_name": "mapping-tasks",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "here's the transcript from our portal kickoff call (portal-kickoff-transcript.txt). can you turn it into something where I can see who needs to do what and what's blocking what? I want to be able to click around it",
+      "expected_output": "A folder with tasks.json and a self-contained index.html flowchart of the portal pilot work, with owners, prerequisite links, and open questions as prerequisite nodes.",
+      "files": ["evals/files/portal-kickoff-transcript.txt"]
+    },
+    {
+      "id": 1,
+      "prompt": "Build a task map from warehouse-roadmap.md. I need to know what we can start on Monday and which open questions are holding everything else up.",
+      "expected_output": "A flowchart app of the warehouse move in which unblocked work is startable, the open decisions and unknowns appear as question nodes gating the tasks that depend on them, and the reply lists what can start now.",
+      "files": ["evals/files/warehouse-roadmap.md"]
+    },
+    {
+      "id": 2,
+      "prompt": "brain dump, pls make sense of it as a flowchart of tasks:\n\nneed to get the conference booth sorted for DevWorld in june. sam said he'd book the booth space but he needs the budget number from finance first and nobody's asked them. booth design - no idea who's doing that, maybe the agency?? depends on booth size which we only know after sam books. swag: i'll order it (kim) but need final headcount of who's going, leah is collecting that. demo script - raj writes it, should be based on whatever we're launching in june which product hasn't told us yet. travel booking after headcount. oh and we need to ship everything to the venue a week before, after swag arrives and the booth is built.",
+      "expected_output": "A flowchart app built from pasted text, with questions for the budget number, the booth designer, and the June launch content gating the tasks that depend on them.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task map</title>
+<style>
+:root {
+  --bg: #f4f5f7; --card: #ffffff; --ink: #1b1f24; --muted: #667085; --line: #b8bfca;
+  --border: #d5d9e0; --ready: #1a7f4b; --blocked: #a3abb8;
+  --hl: #2f6feb; --next: #b25e09; --question: #8250df; --chip: #eceef2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c; --card: #1e2229; --ink: #e6e9ee; --muted: #98a2b3; --line: #4a5261;
+    --border: #343b47; --ready: #3fb97a; --blocked: #5c6573;
+    --hl: #6ea0ff; --next: #e39a3b; --question: #b08cff; --chip: #2a303a;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--card);
+}
+header h1 { font-size: 17px; margin: 0; }
+header .source { color: var(--muted); font-size: 12px; }
+#counts { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; align-items: center; }
+.count { padding: 2px 9px; border-radius: 99px; background: var(--chip); font-size: 12px; }
+.count b { font-weight: 600; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.dot.ready { background: var(--ready); }
+.dot.blocked { background: var(--blocked); }
+button {
+  font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 12px; cursor: pointer;
+}
+main { flex: 1; display: flex; min-height: 0; }
+#scroll { flex: 1; overflow: auto; }
+#stage { position: relative; min-height: 100%; }
+#edges { position: absolute; inset: 0; pointer-events: none; }
+.band { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); }
+.band:nth-of-type(even) { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.band-title {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: baseline; gap: 10px;
+  padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border);
+  font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden;
+}
+.band-title .num { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--hl); }
+.band-title .n { font-size: 12px; font-weight: 400; color: var(--muted); }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.5; transition: opacity .12s; }
+.edge.hl { stroke: var(--hl); stroke-width: 2.5; }
+.edge.hl-next { stroke: var(--next); stroke-width: 2.5; }
+#arrow path { fill: var(--line); } #arrow-hl path { fill: var(--hl); } #arrow-next path { fill: var(--next); }
+
+.node {
+  position: absolute; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px;
+  background: var(--card); color: var(--ink); text-decoration: none;
+  border: 1px solid var(--border); border-left: 5px solid var(--blocked); border-radius: 8px;
+  transition: opacity .12s; outline-offset: 2px;
+}
+.node[data-status="ready"] { border-left-color: var(--ready); }
+.node[data-status="blocked"] { border-style: dashed; border-left-style: solid; background: var(--bg); }
+.node[data-status="blocked"] .title { color: var(--muted); }
+.node[data-kind="question"] { border-radius: 8px 22px 22px 8px; }
+.node .top, .node .bottom { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
+.node .title {
+  font-weight: 600; font-size: 13px; line-height: 1.3; flex: 1; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.node .owner { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node .status { white-space: nowrap; font-weight: 600; }
+.status.ready { color: var(--ready); }
+.ooda { text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.qmark { color: var(--question); font-weight: 700; }
+
+.focusing .node:not(.focus):not(.need):not(.next) { opacity: .28; }
+.focusing .edge:not(.hl):not(.hl-next) { opacity: .12; }
+.node.focus { outline: 3px solid var(--hl); }
+.node.need { outline: 2px solid var(--hl); }
+.node.next { outline: 2px solid var(--next); }
+
+#legend {
+  width: 270px; flex: none; overflow: auto; padding: 4px 14px 24px;
+  background: var(--card); border-right: 1px solid var(--border); font-size: 13px;
+}
+#legend-toggle { margin-top: 10px; padding: 3px 9px; font-size: 12px; }
+#legend.collapsed .full { display: none; }
+#legend.collapsed { width: 46px; padding: 4px 6px 24px; text-align: center; }
+#legend h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 6px; }
+#legend h4 { font-size: 13px; margin: 12px 0 4px; }
+#legend h4 .num { color: var(--hl); margin-right: 6px; }
+#legend ul { list-style: none; margin: 0; padding: 0; }
+#legend li { display: flex; align-items: baseline; gap: 2px; padding: 3px 6px; border-radius: 5px; }
+#legend li:hover { background: var(--chip); }
+#legend li a { flex: 1; color: var(--ink); text-decoration: none; }
+#legend li .n { color: var(--muted); font-size: 12px; }
+#legend li.owner { cursor: default; justify-content: space-between; }
+.swatch { display: inline-block; flex: none; width: 14px; height: 10px; margin-right: 7px; border-radius: 3px; border: 2px solid var(--hl); }
+.swatch.sel { border-width: 3px; } .swatch.next { border-color: var(--next); }
+
+#panel {
+  width: 400px; max-width: 100%; overflow: auto; padding: 16px 18px 28px;
+  background: var(--card); border-left: 1px solid var(--border);
+}
+#panel[hidden] { display: none; }
+#panel h2 { font-size: 18px; margin: 10px 0 6px; line-height: 1.3; }
+#panel h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 20px 0 6px; }
+#panel p { margin: 0 0 8px; white-space: pre-wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { padding: 2px 8px; border-radius: 99px; background: var(--chip); font-size: 12px; }
+.chip.question { color: var(--question); font-weight: 600; }
+#close { margin-left: auto; padding: 2px 9px; }
+.note { color: var(--muted); font-size: 13px; }
+ul.links { list-style: none; margin: 0; padding: 0; }
+ul.links li { margin: 0 0 6px; }
+ul.links a {
+  display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+ul.links a:hover { border-color: var(--hl); }
+ul.links .t { color: var(--hl); font-weight: 600; }
+ul.links .s { color: var(--muted); font-size: 12px; white-space: nowrap; }
+blockquote { margin: 0; padding: 6px 12px; border-left: 3px solid var(--border); color: var(--muted); white-space: pre-wrap; }
+@media (max-width: 760px) {
+  #panel { position: fixed; inset: auto 0 0 0; width: 100%; max-height: 70vh; border-left: 0; border-top: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title"></h1>
+    <div class="source" id="source"></div>
+  </div>
+  <div id="counts"></div>
+</header>
+<main>
+  <aside id="legend"></aside>
+  <div id="scroll"><div id="stage">
+    <svg id="edges" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+        <marker id="arrow-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+        <marker id="arrow-hl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+      </defs>
+    </svg>
+  </div></div>
+  <aside id="panel" hidden></aside>
+</main>
+<script>
+const DATA =
+// BEGIN TASK_DATA
+{
+ "id": "sample-map",
+ "title": "Sample task map",
+ "source": "template sample data",
+ "phases": [
+  {
+   "id": "choose-region",
+   "title": "Region chosen"
+  },
+  {
+   "id": "launch",
+   "title": "Pricing launched"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "which-region",
+   "title": "Which region launches first?",
+   "kind": "question",
+   "owner": "Dana",
+   "description": "The plan names no launch region.",
+   "doneWhen": "Dana names one region.",
+   "evidence": "we still haven't picked a region",
+   "requires": [],
+   "ooda": "observe",
+   "phase": "choose-region"
+  },
+  {
+   "id": "pull-usage",
+   "title": "Pull usage numbers for the candidate region",
+   "kind": "task",
+   "owner": null,
+   "description": "Export 90 days of usage.",
+   "doneWhen": "Export is in the shared folder.",
+   "evidence": "",
+   "requires": [
+    "which-region"
+   ],
+   "ooda": "observe",
+   "phase": "choose-region"
+  },
+  {
+   "id": "pick-price",
+   "title": "Decide launch price",
+   "kind": "task",
+   "owner": "Dana",
+   "description": "Pick one price point.",
+   "doneWhen": "Price is written in the launch doc.",
+   "evidence": "",
+   "requires": [
+    "pull-usage"
+   ],
+   "ooda": "decide",
+   "phase": "launch"
+  },
+  {
+   "id": "ship-page",
+   "title": "Publish the pricing page",
+   "kind": "task",
+   "owner": "Lee",
+   "description": "Publish the page with the chosen price.",
+   "doneWhen": "Page is live.",
+   "evidence": "",
+   "requires": [
+    "pick-price",
+    "which-region"
+   ],
+   "ooda": "act",
+   "phase": "launch"
+  }
+ ]
+}
+// END TASK_DATA
+;
+
+(function () {
+  const tasks = DATA.tasks;
+  const byId = new Map(tasks.map(t => [t.id, t]));
+  const dependents = new Map(tasks.map(t => [t.id, []]));
+  tasks.forEach(t => t.requires.forEach(r => dependents.get(r).push(t.id)));
+
+  // Every transitive prerequisite of a task.
+  const ancestorCache = new Map();
+  function ancestors(id) {
+    if (ancestorCache.has(id)) return ancestorCache.get(id);
+    const set = new Set();
+    byId.get(id).requires.forEach(r => { set.add(r); ancestors(r).forEach(x => set.add(x)); });
+    ancestorCache.set(id, set);
+    return set;
+  }
+
+  // ---- Layout: one band of columns per phase, in phase order. Inside a band, column =
+  // longest prerequisite chain within that phase. Rows are ordered by barycenter sweeps.
+  // A link that skips columns gets one waypoint per skipped column, so its line takes a
+  // lane between cards and never runs through one.
+  const W = 232, H = 92, LANE = 22, GX = 76, GY = 18, PAD = 44, HEAD = 52;
+  const phases = DATA.phases;
+  const phaseIndex = new Map(phases.map((p, i) => [p.id, i]));
+  const local = new Map();
+  function localDepth(id) {
+    if (local.has(id)) return local.get(id);
+    const t = byId.get(id), req = t.requires.filter(r => byId.get(r).phase === t.phase);
+    const d = req.length ? 1 + Math.max(...req.map(localDepth)) : 0;
+    local.set(id, d);
+    return d;
+  }
+  const inPhase = phases.map(p => tasks.filter(t => t.phase === p.id));
+  const span = inPhase.map(list => 1 + Math.max(0, ...list.map(t => localDepth(t.id))));   // columns per band
+  const first = [];                                                                          // first column of each band
+  const totalCols = span.reduce((sum, n, i) => { first[i] = sum; return sum + n; }, 0);
+  const depth = new Map(tasks.map(t => [t.id, first[phaseIndex.get(t.phase)] + localDepth(t.id)]));
+  const cols = Array.from({ length: totalCols }, () => []), before = new Map(), after = new Map();
+  const place = (id, d) => { cols[d].push(id); before.set(id, []); after.set(id, []); };
+  tasks.forEach(t => place(t.id, depth.get(t.id)));
+  const routes = [];
+  tasks.forEach(t => t.requires.forEach(r => {
+    const via = [];
+    let prev = r;
+    for (let d = depth.get(r) + 1; d < depth.get(t.id); d++) {
+      const wp = `\u0000${r}>${t.id}@${d}`;
+      place(wp, d);
+      via.push(wp);
+      after.get(prev).push(wp);
+      before.get(wp).push(prev);
+      prev = wp;
+    }
+    after.get(prev).push(t.id);
+    before.get(t.id).push(prev);
+    routes.push({ from: r, to: t.id, via });
+  }));
+  const row = new Map();
+  const centerRows = col => col.forEach((id, i) => row.set(id, i - (col.length - 1) / 2));
+  cols.forEach(centerRows);
+  function sortCol(col, neighbours) {
+    const key = new Map(col.map(id => {
+      const n = neighbours.get(id);
+      return [id, n.length ? n.reduce((a, x) => a + row.get(x), 0) / n.length : row.get(id)];
+    }));
+    col.sort((a, b) => key.get(a) - key.get(b));
+    centerRows(col);
+  }
+  for (let sweep = 0; sweep < 6; sweep++) {
+    for (let c = 1; c < cols.length; c++) sortCol(cols[c], before);
+    for (let c = cols.length - 2; c >= 0; c--) sortCol(cols[c], after);
+  }
+  const slot = id => (byId.has(id) ? H : LANE);
+  const colHeight = col => col.reduce((a, id) => a + slot(id), 0) + (col.length - 1) * GY;
+  const tallest = Math.max(...cols.map(colHeight));
+  const pos = new Map();   // top-left corner of each card or waypoint lane
+  cols.forEach((col, d) => {
+    let y = HEAD + PAD / 2 + (tallest - colHeight(col)) / 2;
+    col.forEach(id => { pos.set(id, { x: PAD + d * (W + GX), y }); y += slot(id) + GY; });
+  });
+
+  // A task can start when it has no prerequisites. Every other task is blocked.
+  const statusOf = id => (byId.get(id).requires.length ? 'blocked' : 'ready');
+  const label = t => (t.requires.length ? `Blocked by ${ancestors(t.id).size}` : 'Can start');
+
+  // ---- DOM helpers and static build.
+  function el(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    Object.assign(e, props || {});
+    kids.forEach(k => k != null && e.append(k));
+    return e;
+  }
+  const SVG = 'http://www.w3.org/2000/svg';
+  const stage = document.getElementById('stage');
+  const svg = document.getElementById('edges');
+  const panel = document.getElementById('panel');
+  document.title = DATA.title;
+  document.getElementById('title').textContent = DATA.title;
+  document.getElementById('source').textContent = DATA.source ? 'From: ' + DATA.source : '';
+  const width = PAD * 2 + cols.length * W + (cols.length - 1) * GX;
+  const height = HEAD + PAD + tallest;
+  stage.style.width = width + 'px';
+  stage.style.height = height + 'px';
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+
+  phases.forEach((p, i) => {
+    const band = el('div', { className: 'band' },
+      el('div', { className: 'band-title' },
+        el('span', { className: 'num', textContent: 'Phase ' + (i + 1) }),
+        el('span', { textContent: p.title }),
+        el('span', { className: 'n', textContent: inPhase[i].length + (inPhase[i].length === 1 ? ' item' : ' items') })));
+    band.style.cssText = `left:${PAD + first[i] * (W + GX) - GX / 2}px;width:${span[i] * (W + GX)}px`;
+    svg.before(band);
+  });
+
+  const edgeEls = [];
+  routes.forEach(({ from, to, via }) => {
+    const mid = id => pos.get(id).y + slot(id) / 2;
+    let x = pos.get(from).x + W, y = mid(from), d = `M${x} ${y}`;
+    const curveTo = (x2, y2) => { const c = (x2 - x) / 2; d += `C${x + c} ${y},${x2 - c} ${y2},${x2} ${y2}`; x = x2; y = y2; };
+    via.forEach(wp => { curveTo(pos.get(wp).x, mid(wp)); x += W; d += `L${x} ${y}`; });
+    curveTo(pos.get(to).x - 2, mid(to));
+    const p = document.createElementNS(SVG, 'path');
+    p.setAttribute('d', d);
+    p.setAttribute('class', 'edge');
+    svg.append(p);
+    edgeEls.push({ el: p, from, to });
+  });
+
+  let selected = null, hovered = null, group = null;   // group: ids lit by hovering an owner
+  const nodeEls = new Map();
+  tasks.forEach(t => {
+    const p = pos.get(t.id);
+    const node = el('a', { className: 'node', href: '#' + t.id },
+      el('div', { className: 'top' },
+        el('span', { className: 'ooda', textContent: t.ooda }),
+        t.kind === 'question' ? el('span', { className: 'qmark', textContent: 'Question' }) : null),
+      el('div', { className: 'title', textContent: t.title }),
+      el('div', { className: 'bottom' },
+        el('span', { className: 'owner', textContent: t.owner || 'Unassigned' }),
+        el('span', { className: 'status ' + statusOf(t.id), textContent: label(t) })));
+    node.dataset.kind = t.kind;
+    node.dataset.status = statusOf(t.id);
+    node.style.cssText = `left:${p.x}px;top:${p.y}px;width:${W}px;height:${H}px`;
+    const focus = on => () => { hovered = on ? t.id : null; paintFocus(); };
+    node.addEventListener('mouseenter', focus(true));
+    node.addEventListener('mouseleave', focus(false));
+    node.addEventListener('focus', focus(true));
+    node.addEventListener('blur', focus(false));
+    stage.append(node);
+    nodeEls.set(t.id, node);
+  });
+
+  // ---- Highlight the focused task, every task that must be completed before it (blue),
+  // and the tasks that come directly after it (orange).
+  function paintFocus() {
+    const id = group ? null : hovered || selected;
+    const anc = id ? ancestors(id) : new Set(), desc = new Set(id ? dependents.get(id) : []);
+    stage.classList.toggle('focusing', !!id || !!group);
+    nodeEls.forEach((node, tid) => {
+      node.classList.toggle('focus', tid === id || (!!group && group.has(tid)));
+      node.classList.toggle('need', anc.has(tid));
+      node.classList.toggle('next', desc.has(tid));
+    });
+    edgeEls.forEach(e => {
+      const before = !!id && (e.to === id || anc.has(e.to)), afterIt = !!id && e.from === id;
+      e.el.classList.toggle('hl', before);
+      e.el.classList.toggle('hl-next', afterIt);
+      e.el.setAttribute('marker-end', before ? 'url(#arrow-hl)' : afterIt ? 'url(#arrow-next)' : 'url(#arrow)');
+    });
+  }
+
+  function linkList(ids) {
+    return el('ul', { className: 'links' }, ...ids.map(id => {
+      const t = byId.get(id);
+      return el('li', null, el('a', { href: '#' + id },
+        el('span', { className: 't', textContent: t.title }),
+        el('span', { className: 's', textContent: label(t) })));
+    }));
+  }
+
+  function paintPanel() {
+    panel.hidden = !selected;
+    if (!selected) return;
+    const t = byId.get(selected), q = t.kind === 'question', before = ancestors(t.id).size;
+    const close = el('button', { id: 'close', textContent: 'Close', onclick: () => select(null) });
+    const kids = [
+      el('div', { className: 'chips' },
+        el('span', { className: 'chip' + (q ? ' question' : ''), textContent: q ? 'Question' : 'Task' }),
+        el('span', { className: 'chip ooda', textContent: t.ooda }),
+        el('span', { className: 'chip', textContent: label(t) }), close),
+      el('h2', { textContent: t.title }),
+      el('div', { className: 'note', textContent: `Phase ${phaseIndex.get(t.phase) + 1}: ${phases[phaseIndex.get(t.phase)].title}` }),
+      el('div', { className: 'note', textContent: 'Owner: ' + (t.owner || 'Unassigned') })
+    ];
+
+    kids.push(el('div', { className: 'note', textContent: before
+      ? `Blocked. ${before} earlier ${before === 1 ? 'item' : 'items'} must be completed first.`
+      : 'No prerequisites. This can start now.' }));
+
+    if (t.description) kids.push(el('h3', { textContent: 'Details' }), el('p', { textContent: t.description }));
+    if (t.doneWhen) kids.push(el('h3', { textContent: 'Done when' }), el('p', { textContent: t.doneWhen }));
+    kids.push(el('h3', { textContent: `Previous tasks (${t.requires.length})` }));
+    kids.push(t.requires.length ? linkList(t.requires)
+      : el('div', { className: 'note', textContent: 'None.' }));
+    const next = dependents.get(t.id);
+    if (next.length) kids.push(el('h3', { textContent: `Next tasks (${next.length})` }), linkList(next));
+    if (t.evidence) kids.push(el('h3', { textContent: 'From the source' }), el('blockquote', { textContent: t.evidence }));
+    panel.replaceChildren(...kids);
+  }
+
+  function select(id) {
+    selected = id && byId.has(id) ? id : null;
+    if (!selected && location.hash) history.replaceState(null, '', location.pathname + location.search);
+    paintFocus();
+    paintPanel();
+    panel.scrollTop = 0;
+    if (selected) nodeEls.get(selected).scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+  }
+
+  // ---- Legend: phases with their tasks, then owners, then the highlight key. Collapsed,
+  // it shrinks to an empty rail that holds only the expand button.
+  const legend = document.getElementById('legend');
+  const onHover = (node, enter) => {
+    node.addEventListener('mouseenter', () => { enter(); paintFocus(); });
+    node.addEventListener('mouseleave', () => { hovered = null; group = null; paintFocus(); });
+  };
+  const toggle = el('button', { id: 'legend-toggle' });
+  const full = el('div', { className: 'full' });
+  legend.append(toggle, full);
+  full.append(el('h3', { textContent: 'Phases' }));
+  phases.forEach((p, i) => {
+    full.append(
+      el('h4', null, el('span', { className: 'num', textContent: i + 1 }), p.title),
+      el('ul', null, ...inPhase[i].map(t => {
+        const li = el('li', null, el('span', { className: 'dot ' + statusOf(t.id) }), el('a', { href: '#' + t.id, textContent: t.title }));
+        onHover(li, () => { hovered = t.id; });
+        return li;
+      })));
+  });
+  const owners = [...new Set(tasks.map(t => t.owner || ''))].sort((a, b) => !a - !b || a.localeCompare(b));
+  full.append(el('h3', { textContent: 'Owners' }), el('ul', null, ...owners.map(o => {
+    const mine = tasks.filter(t => (t.owner || '') === o);
+    const li = el('li', { className: 'owner' }, el('span', { textContent: o || 'Unassigned' }), el('span', { className: 'n', textContent: mine.length }));
+    onHover(li, () => { group = new Set(mine.map(t => t.id)); });
+    return li;
+  })));
+  full.append(el('h3', { textContent: 'Key' }), el('ul', null,
+    el('li', null, el('span', { className: 'dot ready' }), 'Can start now'),
+    el('li', null, el('span', { className: 'dot blocked' }), 'Blocked by earlier tasks'),
+    el('li', null, el('span', { className: 'swatch sel' }), 'Selected task'),
+    el('li', null, el('span', { className: 'swatch' }), 'Must be completed before it'),
+    el('li', null, el('span', { className: 'swatch next' }), 'Comes directly after it')));
+  function expandLegend(open) {
+    legend.classList.toggle('collapsed', !open);
+    toggle.textContent = open ? '\u00ab Collapse' : '\u00bb';
+    toggle.title = open ? 'Collapse the legend' : 'Expand the legend';
+    toggle.setAttribute('aria-expanded', open);
+  }
+  toggle.onclick = () => expandLegend(legend.classList.contains('collapsed'));
+  expandLegend(window.innerWidth >= 900);
+
+  // ---- Pinch zoom. A trackpad pinch arrives as a ctrl+wheel event (Chrome, Firefox) or a
+  // gesture event (Safari). A touchscreen pinch arrives as two-finger touch events.
+  const scroller = document.getElementById('scroll');
+  let scale = 1, pinchScale = 1, pinchDist = 0;
+  function zoomAt(next, clientX, clientY) {
+    next = Math.min(2.5, Math.max(0.2, next));
+    const r = scroller.getBoundingClientRect(), px = clientX - r.left, py = clientY - r.top;
+    const cx = (scroller.scrollLeft + px) / scale, cy = (scroller.scrollTop + py) / scale;
+    scale = next;
+    stage.style.zoom = scale;
+    scroller.scrollLeft = cx * scale - px;   // keep the point under the fingers in place
+    scroller.scrollTop = cy * scale - py;
+  }
+  scroller.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    zoomAt(scale * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+  }, { passive: false });
+  scroller.addEventListener('gesturestart', e => { e.preventDefault(); pinchScale = scale; });
+  scroller.addEventListener('gesturechange', e => { e.preventDefault(); zoomAt(pinchScale * e.scale, e.clientX, e.clientY); });
+  const spread = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  scroller.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) { pinchScale = scale; pinchDist = spread(e.touches); }
+  }, { passive: true });
+  scroller.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2 || !pinchDist) return;
+    e.preventDefault();
+    const t = e.touches;
+    zoomAt(pinchScale * spread(t) / pinchDist, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+  }, { passive: false });
+
+  window.addEventListener('hashchange', () => select(decodeURIComponent(location.hash.slice(1))));
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') select(null); });
+  const ready = tasks.filter(t => !t.requires.length).length;
+  document.getElementById('counts').replaceChildren(...[['ready', ready, 'can start'], ['blocked', tasks.length - ready, 'blocked']].map(([k, n, text]) =>
+    el('span', { className: 'count' }, el('span', { className: 'dot ' + k }), el('b', { textContent: n }), ' ' + text)));
+
+  select(decodeURIComponent(location.hash.slice(1)));
+})();
+</script>
+</body>
+</html>

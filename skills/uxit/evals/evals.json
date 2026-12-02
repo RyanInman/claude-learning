@@ -1,0 +1,73 @@
+{
+  "skill_name": "uxit",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "mobile-signup-form",
+      "prompt": "uxit a signup form for a mobile web app: email, password, and a plan picker with 3 plans. Plain HTML and CSS in signup.html. Use your recommended option for every choice; I will not pick on the page.",
+      "files": [],
+      "expected_output": "An options.json and an options.html rendered by build_options.py, then a built signup.html, a ledger.json, a ux-ledger.html rendered by build_ledger.py, and a terminal report in the Built / Primary task / Laws / Applied / Deviated / Ledger template.",
+      "expectations": [
+        "options.html exists, was written by scripts/build_options.py, and was written before the first code edit",
+        "Every item in options.json has 2 or 3 options, each with a preview_html, and exactly one marked recommended",
+        "options.json has a live_preview_html that draws the signup form one time and holds a data-i<N> rule for every option of each item it shows",
+        "Every preview_html shows the changed element together with surrounding UI (its container and at least one neighboring element), and the surroundings match across the options of an item",
+        "The run asks the user no question before the options page",
+        "Between 5 and 10 laws are selected, each with an id from references/laws.md",
+        "Every applied decision states an element and a value and cites signup.html with a line number",
+        "The primary button in signup.html is at least 44 px tall",
+        "ux-ledger.html exists and was written by scripts/build_ledger.py",
+        "The final message follows the report template and gives the absolute path to ux-ledger.html"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "desktop-settings-page-no-skill-name",
+      "prompt": "Build me a settings page for a desktop admin tool in settings.html. It has about 25 options across notifications, billing, security and integrations. Make it easy to use, the way a UX designer would. Use your recommended option for every choice; I will not pick on the page.",
+      "files": [],
+      "expected_output": "A built settings.html with grouped options, plus the ledger page and the template report.",
+      "expectations": [
+        "options.html was written before the first code edit, and context.assumptions in options.json records each inferred Step 0 answer",
+        "The 25 options are grouped into titled sections, with a law id cited for the grouping",
+        "Mouse-sized targets are accepted: no decision demands 44 px targets on desktop",
+        "At least one decision is recorded as deviated with a reason, or the report states that none deviated",
+        "No ledger entry cites a law for a value the build did not set",
+        "The final message follows the report template and gives the absolute path to ux-ledger.html"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "checkout-flow-with-constraint",
+      "prompt": "Add a 3-step checkout (shipping, payment, review) to checkout.html. We must not store anything between sessions. Apply the laws of UX. Use your recommended option for every choice; I will not pick on the page.",
+      "files": [],
+      "expected_output": "A built 3-step checkout, with zeigarnik draft persistence recorded as deviated because of the no-storage constraint.",
+      "expectations": [
+        "options.html was written before the first code edit, and options.json has no item for a law that needs stored state",
+        "The flow renders a progress indicator and the ledger cites goal-gradient for it",
+        "No code writes to localStorage, sessionStorage, cookies, or a server",
+        "A law that calls for saved state is recorded as deviated with the storage constraint as the reason",
+        "Inputs for name, address, and card carry autocomplete attributes",
+        "The final message follows the report template and gives the absolute path to ux-ledger.html"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "board-ux-step-from-definition",
+      "prompt": "Design the UI/UX decisions for the task below. Read the codebase first. Do not change any files.\nUse the `uxit` skill to do this.\nReply with the complete HTML file and nothing else, because your final message is saved verbatim as ux.html.\n\n## Task\n\nadd an archive button to done cards\n\n## Requirements\n\n# Archive done cards: Definition\n\n## Goal\n\nA user clears finished work off the board. Each card in the Done lane carries an Archive button, and an archived card leaves the lane.\n\n## Components\n\n- **Archive button**: a control on each Done card. Lives in: `board.html`.\n- **Archive feedback**: what the user sees after the click. Lives in: new.\n\n## Decisions\n\n- D1: Can the user undo an archive? Picked: yes, for 5 seconds. Rejected: no undo, undo from an archive list. Shapes: R3.\n\n## Definition\n\n- R1: Each card in the Done lane shows an Archive button.\n- R2: When the user clicks Archive, the card leaves the Done lane.\n- R3: After an archive, the board offers Undo for 5 seconds.\n\n**Out of scope**\n- A screen that lists archived cards: not requested.\n\n## Done when\n\n- AC1 (R2): Clicking Archive on a Done card removes it from the lane.\n\n## Open questions\n\n- A1 OPEN: how the card leaves the lane. Default: it collapses.",
+      "files": [],
+      "expected_output": "A single HTML page as the whole reply, built from references/saved-page.md, with in-context and animated previews and the board's skeleton marker in the head.",
+      "expectations": [
+        "The reply starts with <!doctype html>, has no code fence, and has no text before or after the HTML",
+        "No file is written and no script is run",
+        "The head carries the comment <!--board:ux-skeleton-->, and the page holds no <script>, no page stylesheet, and no postMessage call",
+        "The first <p> of every option is a full decision sentence naming an element and a value, and no radio input carries a name or a value",
+        "The page has a #live box after </main>, exactly one radio per section carries checked, and the box's rules read data-i<N> attributes to show the picked options together",
+        "No item reopens D1 (whether undo exists), and no item designs a list of archived cards",
+        "Every preview draws the Archive button inside its card, the Done lane, and the board around it",
+        "At least one item covers how the card leaves the lane, and its previews use CSS @keyframes with a visible cursor or click cue and an end state held before the loop restarts",
+        "An item whose options differ only in size, color, or placement has static previews",
+        "Each item's choice text names the R IDs it shapes"
+      ]
+    }
+  ]
+}

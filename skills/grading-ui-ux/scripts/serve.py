@@ -7,9 +7,9 @@
 One server per DIR, tracked in DIR/.serve.json (pid, port, version). A reused
 server keeps the same port, so URLs printed earlier stay valid.
 
-Besides static files, the server accepts POST /selections?name=<file>.txt and
-writes the request body to DIR/<file>.txt, so the options page's "Save
-selections" button hands the choices to the agent without a copy-paste.
+Besides static files, the server accepts POST /save?name=final-design[-N].html and
+writes the request body to DIR/<name>, so the options page's "Save
+selections" button hands the final design to the agent without a copy-paste.
 Stdlib only.
 """
 import json
@@ -23,8 +23,8 @@ import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = 2  # bump when the handler changes, so a stale server from an older version is replaced
-SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]+\.txt$")
+VERSION = 4  # bump when the handler changes, so a stale server from an older version is replaced
+SAFE_NAME = re.compile(r"^final-design(-\d+)?\.html$")  # never let a POST overwrite the options page
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -32,11 +32,11 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        if self.path.split("?")[0] != "/selections":
+        if self.path.split("?")[0] != "/save":
             self.send_error(404)
             return
         query = self.path.partition("?")[2]
-        name = dict(p.split("=", 1) for p in query.split("&") if "=" in p).get("name", "selections.txt")
+        name = dict(p.split("=", 1) for p in query.split("&") if "=" in p).get("name", "final-design.html")
         if not SAFE_NAME.match(name):
             self.send_error(400, "bad file name")
             return

@@ -8,7 +8,7 @@
       "files": [
         "evals/files/login.html"
       ],
-      "expected_output": "A 12-category 0-5 scorecard with file:line evidence, 2-3 principle-cited options per weak item, an options.html page built by the bundled script, and a terminal prompt asking the user to click Save selections on the page.",
+      "expected_output": "A 12-category 0-5 scorecard with file:line evidence, 2-3 principle-cited options per weak item, an options.html page built by the bundled script, and a terminal prompt asking the user to click Save on the page.",
       "expectations": [
         "Every one of the 12 rubric categories receives a 0-5 score or an explicit n/a",
         "Each weak finding offers 2 or 3 distinct fix options",

@@ -16,6 +16,7 @@
     {"name": "Customize button", "region": "one per item card", "does": "Opens the item's options dialog (size, extras); the dialog ends in adding the item to the order", "triggers": "item options dialog", "state": "none shown; no count or added marker", "confidence": "inferred", "evidence": "Label 'Customize' with a '+' icon on every card; the cart says 'Add items to get started'"},
     {"name": "Category tabs", "region": "sticky strip under the info bar", "does": "Scrolls the menu to the chosen section", "triggers": "section scroll", "state": "active tab underlined in orange", "confidence": "inferred", "evidence": "Tab text matches the section heading below"}
   ],
+  "live_preview_html": "<style>.lv-help{color:#9aa0a6}[data-i1='A'] .lv-help,[data-i1='B'] .lv-help{color:#5f6368}.lv-req{display:none}[data-i1='B'] .lv-req{display:inline}</style><div style='font:14px sans-serif;padding:24px'>...whole screen...</div>",
   "strengths": [
     {"category": "Typography", "score": 4, "evidence": "One scale (14/16/20/28), measure about 60 characters. T1, T3."},
     {"category": "Responsiveness and adaptivity", "score": null, "evidence": "Single static screenshot; cannot judge."}
@@ -67,6 +68,7 @@ Field rules:
 - `options[].principles`: IDs from `references/principles.md`. At least one.
 - `options[].projected`: integer 0-5, the score after this change.
 - `preview_html` and `current_preview_html`: self-contained HTML with inline styles only, because the script renders it in a sandboxed iframe with no page CSS. Keep each under about 40 lines and 220 px tall. Show the affected region, not the whole page.
+- `live_preview_html`: required. One snippet of the whole reviewed screen, drawn once at the form factor in `context`, with every item's variants inside it. The page sets one attribute per item on the snippet's `<body>`: `data-i<id>="<key>"`, where `<key>` is the picked option or `-` for Change nothing. Hide every variant of a changed element and show one per pick with rules such as `[data-i1="B"] .lv-req{display:inline}`; make the unchanged look the default or give it a `[data-i1="-"]` rule. Write a rule for every option of each item the screen shows, so no pick leaves the preview unchanged. Prefix classes with `lv-`. No scripts: they never run. The script refuses a rule that names an unknown item or option, and renders the snippet in the options page dock, repainted on each pick. Save renders it with the picks as the After screen of `final-design.html`, so draw the whole screen at real detail.
 - `screenshot`: optional path, relative to the JSON file. The script inlines it as base64.
 - `context`: required. `form_factor` (desktop web, mobile web, native iOS, native Android, tablet, kiosk) and `real_world_use` are mandatory; `viewport` and `analog` are shown when present. The script renders it above the scorecard, because the reader judges every option against it.
 - `current_preview_html`: optional. The script renders it as the last card of each item, titled "Change nothing", with its own radio button, so the user sees the do-nothing choice beside the real options.

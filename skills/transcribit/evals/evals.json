@@ -1,0 +1,23 @@
+{
+  "skill_name": "transcribit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "here's the transcript from our sprint planning, can you pull out action items and who owns what?\n\n[00:00:12] Speaker 1: ok lets start. roster is me (Dana, eng lead), Marcus, Priya, Leo\n[00:01:05] Speaker 1: Marcus can you get the API rate limit fix merged this sprint\n[00:01:11] Speaker 2: yep, by wednesday\n[00:04:30] Speaker 3: should we move the release to the 15th? QA is behind\n[00:04:41] Speaker 2: I think we keep the 12th\n[00:04:50] Speaker 1: let's go with the 15th, QA needs the time\n[00:09:02] Speaker 1: someone needs to write the migration runbook. Leo?\n[00:09:06] Speaker 4: hmm\n[00:09:10] Speaker 3: also does anyone know if the staging certs expire this month\n[00:15:40] Speaker 2: Priya, wait, I mean Leo, can you pair with me on the cache bug thursday\n[00:15:44] Speaker 4: sure\n[00:22:58] Speaker 3: oh and I'll ping security about the pen test report before friday\n[00:23:05] Speaker 1: ok thanks all",
+      "expected_output": "Group mode. Marcus owns the rate limit fix (accepted, Wednesday). Decision: release on the 15th by Dana, superseding Marcus's 12th, with Marcus's dissent noted. Migration runbook goes to Needs confirmation (Leo's 'hmm' is not acceptance). Staging certs is an open question. Leo pairing on cache bug Thursday is accepted after the mid-utterance name correction. Priya's security ping before Friday is caught from the closing aside. Read-back messages for each owner.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "turn my voice memo into tasks\n\nok so this week. I need to renew my passport, the appointment thing opens monday. Also thinking about learning rust, maybe someday. I'll email Jen the rent split tonight. wait no, she's traveling, I'll do it Thursday instead. Oh the landlord said the lease renewal deadline is Jan 15. Should I get a standing desk? not sure.",
+      "expected_output": "Solo mode. Actions: book the passport renewal appointment (trigger Monday), email Jen the rent split Thursday (tonight superseded). Parked: learn Rust. Open question: standing desk. Reference: lease renewal deadline Jan 15. No timestamps, so quotes appear without timestamps.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Can you give me the takeaways and next steps from this call? Just a summary is fine.\n\nAlex: Thanks for joining. So the Q4 cube are numbers, I'll get those to Bree on by end of week.\nBrianne: Great. We decided last time to go with the annual plan, right?\nAlex: Right, annual. Someone should check whether the discount applies retroactively.\nBrianne: I can maybe look into that if I get time.\nAlex: Cool. Let's also think about a customer advisory board at some point.",
+      "expected_output": "Group mode with no roster, so it asks once for roster/date and then proceeds with unverified speakers. Alex's numbers to Brianne flagged for ASR uncertainty ('cube are' to Q4, 'Bree on' to Brianne). Decision: annual plan (prior decision restated). Brianne's discount check is tentative and goes to Needs confirmation. Advisory board is a parked idea.",
+      "files": []
+    }
+  ]
+}
